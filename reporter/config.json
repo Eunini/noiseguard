@@ -1,0 +1,18 @@
+{
+  "database_path": "/var/lib/noiseguard/noiseguard.db",
+  "output_directory": "./reports",
+  "chart_width": 12,
+  "chart_height": 8,
+  "chart_dpi": 300,
+  "email": {
+    "enabled": false,
+    "smtp_server": "smtp.gmail.com",
+    "smtp_port": 587,
+    "username": "",
+    "password": "",
+    "to_addresses": ["admin@example.com"],
+    "from_address": "noiseguard@example.com"
+  },
+  "report_title": "NoiseGuard Monitoring Report",
+  "timezone": "UTC"
+}

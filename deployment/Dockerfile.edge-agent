@@ -1,0 +1,55 @@
+# NoiseGuard Edge Agent Dockerfile
+FROM ubuntu:22.04
+
+# Prevent interactive prompts during package installation
+ENV DEBIAN_FRONTEND=noninteractive
+
+# Install system dependencies
+RUN apt-get update && apt-get install -y \
+    build-essential \
+    cmake \
+    pkg-config \
+    libportaudio2 \
+    libportaudio-ocaml-dev \
+    libsqlite3-dev \
+    libcjson-dev \
+    libmicrohttpd-dev \
+    libasound2-dev \
+    ca-certificates \
+    && rm -rf /var/lib/apt/lists/*
+
+# Create application directory
+WORKDIR /app
+
+# Copy source code
+COPY edge-agent/ .
+
+# Build the application
+RUN mkdir -p build && \
+    cd build && \
+    cmake .. && \
+    make -j$(nproc)
+
+# Create runtime user and directories
+RUN useradd -r -s /bin/false -d /var/lib/noiseguard noiseguard && \
+    mkdir -p /var/lib/noiseguard /var/log/noiseguard /etc/noiseguard && \
+    chown noiseguard:noiseguard /var/lib/noiseguard /var/log/noiseguard
+
+# Copy configuration
+COPY edge-agent/config/noiseguard.json /etc/noiseguard/
+
+# Set proper permissions
+RUN chown -R noiseguard:noiseguard /etc/noiseguard
+
+# Expose ports
+EXPOSE 8080 8081
+
+# Health check
+HEALTHCHECK --interval=30s --timeout=10s --start-period=5s --retries=3 \
+    CMD curl -f http://localhost:8080/health || exit 1
+
+# Switch to non-root user
+USER noiseguard
+
+# Run the application
+CMD ["./build/noiseguard", "/etc/noiseguard/noiseguard.json"]

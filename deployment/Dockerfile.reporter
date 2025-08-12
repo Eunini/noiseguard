@@ -1,0 +1,33 @@
+# NoiseGuard Reporter Dockerfile
+FROM python:3.11-slim
+
+# Install system dependencies
+RUN apt-get update && apt-get install -y \
+    gcc \
+    pkg-config \
+    libsqlite3-dev \
+    fonts-dejavu-core \
+    && rm -rf /var/lib/apt/lists/*
+
+# Create app directory
+WORKDIR /app
+
+# Copy requirements
+COPY reporter/requirements.txt .
+
+# Install Python dependencies
+RUN pip install --no-cache-dir -r requirements.txt
+
+# Copy source code
+COPY reporter/ .
+
+# Create non-root user
+RUN useradd -r -s /bin/false -d /app reporter && \
+    mkdir -p /app/reports && \
+    chown -R reporter:reporter /app
+
+# Switch to non-root user
+USER reporter
+
+# Default command
+CMD ["python", "reporter.py", "--days", "1"]
